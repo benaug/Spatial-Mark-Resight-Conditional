@@ -78,23 +78,28 @@ n.cells <- nrow(dSS)
 n.cells.x <- length(x.vals)
 n.cells.y <- length(y.vals)
 
+#Additionally, maybe we want to exclude "non-habitat" or limit the state space extent
+#let's use a 3sigma buffer
+dSS.tmp <- dSS - res/2 #convert back to grid locs
+InSS <- rep(0,n.cells)
+dists <- e2dist(X,dSS.tmp)
+min.dists <- apply(dists,2,min)
+InSS[min.dists<(3*sigma)] <- 1
+
 #simulate a D.cov, higher cov.pars for large scale cov
 #change seed to get new D.cov. trial and error to create one with good trapping array coverage
 set.seed(152)
 library(geoR)
 D.cov <- grf(n.cells,grid=dSS,cov.pars=c(500,500),messages=FALSE)[[2]] #takes a while, run time depends on n.cells. 3600 cells pretty fast
-D.cov <- as.numeric(scale(D.cov)) #scale
+
+#Standardize using only habitat cells.
+D.cov[InSS==1] <- as.numeric(scale(D.cov[InSS==1]))
+D.cov[InSS==0] <- 0
+
 par(mfrow=c(1,1),ask=FALSE)
 image(x.vals,y.vals,matrix(D.cov,n.cells.x,n.cells.y),main="D.cov",xlab="X",ylab="Y",col=cols1)
 points(X,pch=4)
 
-#Additionally, maybe we want to exclude "non-habitat" or limit the state space extent
-#let's use a 3sigma buffer
-dSS.tmp <- dSS - res/2 #convert back to grid locs
-InSS <- rep(0,length(D.cov))
-dists <- e2dist(X,dSS.tmp)
-min.dists <- apply(dists,2,min)
-InSS[min.dists<(3*sigma)] <- 1
 image(x.vals,y.vals,matrix(D.cov*InSS,n.cells.x,n.cells.y),main="Habitat",col=cols1)
 points(X,pch=4,col="darkred",lwd=2)
 
